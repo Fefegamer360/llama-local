@@ -1,0 +1,43 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Descomprimir el proyecto
+        run: |
+          unzip -q llama-local.zip -d proyecto
+          ls -la proyecto
+
+      - name: Instalar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Generar wrapper de Gradle
+        working-directory: proyecto
+        run: gradle wrapper --gradle-version 8.9
+
+      - name: Compilar APK de depuración
+        working-directory: proyecto
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Subir APK como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: proyecto/app/build/outputs/apk/debug/app-debug.apk
